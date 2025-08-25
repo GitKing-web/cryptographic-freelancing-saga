@@ -1,0 +1,21 @@
+modules = ["nodejs-20", "python-base-3.13", "python-3.8"]
+
+[[ports]]
+localPort = 3000
+externalPort = 3000
+
+[[ports]]
+localPort = 5173
+externalPort = 80
+exposeLocalhost = true
+
+[[ports]]
+localPort = 5555
+externalPort = 3001
+
+[nix]
+packages = [
+  "openssh",
+  "pkg-config",
+  "udev"
+]

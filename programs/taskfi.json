@@ -1,0 +1,198 @@
+{
+  "version": "0.1.0",
+  "name": "taskfi_escrow",
+  "instructions": [
+    {
+      "name": "initializeEscrow",
+      "accounts": [
+        { "name": "escrow", "isMut": true, "isSigner": false },
+        { "name": "hirer", "isMut": true, "isSigner": true },
+        { "name": "freelancer", "isMut": false, "isSigner": false },
+        { "name": "mint", "isMut": false, "isSigner": false },
+        { "name": "hirerTokenAccount", "isMut": true, "isSigner": false },
+        { "name": "escrowTokenAccount", "isMut": true, "isSigner": false },
+        { "name": "systemProgram", "isMut": false, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false },
+        { "name": "associatedTokenProgram", "isMut": false, "isSigner": false },
+        { "name": "rent", "isMut": false, "isSigner": false }
+      ],
+      "args": [
+        { "name": "jobId", "type": "string" },
+        { "name": "amount", "type": "u64" },
+        { "name": "deadline", "type": "i64" }
+      ]
+    },
+    {
+      "name": "releasePayment",
+      "accounts": [
+        { "name": "escrow", "isMut": true, "isSigner": false },
+        { "name": "signer", "isMut": false, "isSigner": true },
+        { "name": "platformAdmin", "isMut": false, "isSigner": false },
+        { "name": "escrowTokenAccount", "isMut": true, "isSigner": false },
+        { "name": "freelancerTokenAccount", "isMut": true, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": []
+    },
+    {
+      "name": "initiateDispute",
+      "accounts": [
+        { "name": "escrow", "isMut": true, "isSigner": false },
+        { "name": "signer", "isMut": false, "isSigner": true }
+      ],
+      "args": [{ "name": "reason", "type": "string" }]
+    },
+    {
+      "name": "resolveDispute",
+      "accounts": [
+        { "name": "escrow", "isMut": true, "isSigner": false },
+        { "name": "admin", "isMut": false, "isSigner": true },
+        { "name": "escrowTokenAccount", "isMut": true, "isSigner": false },
+        { "name": "freelancerTokenAccount", "isMut": true, "isSigner": false },
+        { "name": "hirerTokenAccount", "isMut": true, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": [{ "name": "freelancerShare", "type": "u64" }]
+    },
+    {
+      "name": "emergencyRefund",
+      "accounts": [
+        { "name": "escrow", "isMut": true, "isSigner": false },
+        { "name": "admin", "isMut": false, "isSigner": true },
+        { "name": "escrowTokenAccount", "isMut": true, "isSigner": false },
+        { "name": "hirerTokenAccount", "isMut": true, "isSigner": false },
+        { "name": "tokenProgram", "isMut": false, "isSigner": false }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Escrow",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "hirer", "type": "publicKey" },
+          { "name": "freelancer", "type": "publicKey" },
+          { "name": "jobId", "type": "string" },
+          { "name": "amount", "type": "u64" },
+          { "name": "deadline", "type": "i64" },
+          { "name": "isReleased", "type": "bool" },
+          { "name": "isDisputed", "type": "bool" },
+          { "name": "disputeReason", "type": { "option": "string" } },
+          { "name": "createdAt", "type": "i64" },
+          { "name": "releasedAt", "type": { "option": "i64" } },
+          { "name": "disputedAt", "type": { "option": "i64" } },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "name": "EscrowCreated",
+      "fields": [
+        { "name": "escrow", "type": "publicKey", "index": false },
+        { "name": "hirer", "type": "publicKey", "index": false },
+        { "name": "freelancer", "type": "publicKey", "index": false },
+        { "name": "jobId", "type": "string", "index": false },
+        { "name": "amount", "type": "u64", "index": false },
+        { "name": "deadline", "type": "i64", "index": false }
+      ]
+    },
+    {
+      "name": "PaymentReleased",
+      "fields": [
+        { "name": "escrow", "type": "publicKey", "index": false },
+        { "name": "freelancer", "type": "publicKey", "index": false },
+        { "name": "amount", "type": "u64", "index": false },
+        { "name": "releasedBy", "type": "publicKey", "index": false }
+      ]
+    },
+    {
+      "name": "DisputeInitiated",
+      "fields": [
+        { "name": "escrow", "type": "publicKey", "index": false },
+        { "name": "initiatedBy", "type": "publicKey", "index": false },
+        { "name": "reason", "type": "string", "index": false }
+      ]
+    },
+    {
+      "name": "DisputeResolved",
+      "fields": [
+        { "name": "escrow", "type": "publicKey", "index": false },
+        { "name": "hirer", "type": "publicKey", "index": false },
+        { "name": "freelancer", "type": "publicKey", "index": false },
+        { "name": "hirerAmount", "type": "u64", "index": false },
+        { "name": "freelancerAmount", "type": "u64", "index": false },
+        { "name": "resolvedBy", "type": "publicKey", "index": false }
+      ]
+    },
+    {
+      "name": "EmergencyRefundIssued",
+      "fields": [
+        { "name": "escrow", "type": "publicKey", "index": false },
+        { "name": "amount", "type": "u64", "index": false },
+        { "name": "refundedBy", "type": "publicKey", "index": false }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "AlreadyReleased",
+      "msg": "Payment has already been released"
+    },
+    {
+      "code": 6001,
+      "name": "InDispute",
+      "msg": "Escrow is currently in dispute"
+    },
+    { "code": 6002, "name": "NotInDispute", "msg": "Escrow is not in dispute" },
+    {
+      "code": 6003,
+      "name": "AlreadyDisputed",
+      "msg": "Escrow is already disputed"
+    },
+    {
+      "code": 6004,
+      "name": "UnauthorizedRelease",
+      "msg": "Unauthorized to release payment"
+    },
+    {
+      "code": 6005,
+      "name": "UnauthorizedDispute",
+      "msg": "Unauthorized to initiate dispute"
+    },
+    {
+      "code": 6006,
+      "name": "UnauthorizedDisputeResolution",
+      "msg": "Unauthorized to resolve dispute"
+    },
+    {
+      "code": 6007,
+      "name": "UnauthorizedEmergencyRefund",
+      "msg": "Unauthorized to perform emergency refund"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidSplitAmount",
+      "msg": "Invalid split amount for dispute resolution"
+    },
+    {
+      "code": 6009,
+      "name": "JobIdTooLong",
+      "msg": "job_id exceeds MAX_JOB_ID_LEN"
+    },
+    {
+      "code": 6010,
+      "name": "ReasonTooLong",
+      "msg": "dispute_reason exceeds MAX_REASON_LEN"
+    },
+    {
+      "code": 6011,
+      "name": "ZeroAmount",
+      "msg": "Amount must be greater than zero"
+    }
+  ]
+}
